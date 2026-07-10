@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RMS-16 タイプ診断（店舗スタッフ向け）</title>
+  <style>
+    :root{
+      --bg:#0b0d12;
+      --card:#131826;
+      --text:#e9edf5;
+      --muted:#a9b3c7;
+      --line:#26314a;
+      --primary:#4f7cff;
+      --danger:#ff5a6a;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap{
+      width:min(980px, 92vw);
+      margin: 24px auto 48px;
+    }
+
+    .header{ margin-bottom:16px; }
+    .sub{ color:var(--muted); margin-top:6px; line-height:1.6; }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+
+    .hidden{ display:none; }
+
+    .btn{
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .btn.primary{
+      background: var(--primary);
+      border-color: transparent;
+      color: #0b0d12;
+      font-weight: 800;
+    }
+    .btn:active{ transform: translateY(1px); }
+
+    .quizHead{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap: 12px;
+    }
+    .progress{ color:var(--muted); }
+
+    .q{
+      border-top: 1px solid var(--line);
+      padding: 14px 0;
+    }
+    .q:first-child{ border-top:none; }
+    .qTitle{
+      font-weight: 800;
+      margin: 0 0 10px;
+      line-height: 1.6;
+    }
+    .scale{
+      display:grid;
+      grid-template-columns: repeat(5, minmax(0,1fr));
+      gap: 8px;
+    }
+    .choice{
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      text-align:center;
+      user-select:none;
+      cursor:pointer;
+      transition: 0.08s ease-in-out;
+    }
+    .choice input{ display:none; }
+    .choice span{ display:block; color:var(--muted); font-size: 12px; margin-top: 4px; }
+    .choice strong{ display:block; font-size: 14px; }
+
+    .choice.selected{
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+      background: rgba(79,124,255,0.08);
+    }
+
+    .actions{
+      display:flex;
+      gap: 10px;
+      justify-content:flex-end;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .error{ color: var(--danger); margin-top: 10px; }
+
+    .resultBox{
+      display:flex;
+      flex-direction:column;
+      gap: 6px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.02);
+    }
+    .typeCode{ font-size: 34px; font-weight: 950; letter-spacing: 2px; }
+    .typeName{ font-size: 18px; font-weight: 900; }
+    .tagline{ color: var(--muted); margin: 0; line-height: 1.7; }
+
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width:720px){
+      .grid2{ grid-template-columns: 1fr; }
+    }
+
+    .panel{
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .panel h3{ margin: 0 0 8px; }
+    .panel ul{ margin: 0; padding-left: 18px; color: var(--text); }
+
+    .muted{ color: var(--muted); }
+    .mutedInline{ color: var(--muted); }
+
+    .hr{
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 12px 0;
+    }
+
+    /* ===== ゲージ ===== */
+    .gauge{
+      display:grid;
+      grid-template-columns: 170px 1fr 110px;
+      gap: 10px;
+      align-items:center;
+      padding: 10px 0;
+      border-top: 1px dashed rgba(255,255,255,0.10);
+    }
+    .gauge:first-child{ border-top:none; }
+
+    .gLabel{
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      line-height: 1.3;
+    }
+    .gValue{
+      color: var(--muted);
+      text-align:right;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .track{
+      position:relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+    }
+    .mid{
+      position:absolute;
+      left: 50%;
+      top: -6px;
+      width: 2px;
+      height: 22px;
+      background: rgba(255,255,255,0.20);
+    }
+    .dot{
+      position:absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79,124,255,0.25);
+    }
+    .ends{
+      display:flex;
+      justify-content:space-between;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* 長文説明 */
+    .desc p{
+      margin: 10px 0;
+      line-height: 1.85;
+      color: var(--text);
+    }
+    .desc b{ color: var(--text); }
+
+    .footer{
+      margin-top: 16px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="header">
+      <h1>RMS-16 タイプ診断（店舗スタッフ向け）</h1>
+      <p class="sub">
+        32問に答えると、あなたのタイプ（例：ODTG）と役割傾向・相性が出ます。
+      </p>
+    </header>
+
+    <section id="startView" class="card">
+      <h2>回答方法</h2>
+      <p>各設問に対して「どれくらい当てはまるか」を選んでください。</p>
+      <ul>
+        <li>1：全然ちがう</li>
+        <li>2：ちがうかも</li>
+        <li>3：どっちでも</li>
+        <li>4：わかる</li>
+        <li>5：めちゃわかる</li>
+      </ul>
+      <button id="startBtn" class="btn primary">診断をはじめる</button>
+    </section>
+
+    <section id="quizView" class="card hidden">
+      <div class="quizHead">
+        <h2>設問</h2>
+        <div id="progress" class="progress"></div>
+      </div>
+
+      <form id="quizForm">
+        <div id="questions"></div>
+
+        <div class="actions">
+          <button type="button" id="toTopBtn" class="btn">一番上へ</button>
+          <button type="submit" class="btn primary">結果を見る</button>
+        </div>
+
+        <p id="error" class="error hidden">未回答の設問があります。すべて回答してください。</p>
+      </form>
+    </section>
+
+    <section id="resultView" class="card hidden" aria-live="polite">
+      <h2>診断結果</h2>
+
+      <div class="resultBox">
+        <div class="typeCode" id="typeCode"></div>
+        <div class="typeName" id="typeName"></div>
+        <p class="tagline" id="tagline"></p>
+      </div>
+
+      <div class="panel">
+        <h3>指数（ゲージ）</h3>
+        <div id="gauges"></div>
+        <p class="muted" style="margin:10px 0 0;">
+          ※スコアは回答傾向の目安です（良し悪しではありません）。
+        </p>
+      </div>
+
+      <div class="panel">
+        <h3>タイプの説明（できるだけ詳しく）</h3>
+        <div id="description" class="desc"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <h3>特徴</h3>
+          <ul id="strengths"></ul>
+        </div>
+        <div class="panel">
+          <h3>注意点</h3>
+          <ul id="cautions"></ul>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>向いてる持ち場</h3>
+        <ul id="roles"></ul>
+      </div>
+
+      <div class="panel">
+        <h3>相性（現場での噛み合い）</h3>
+        <p class="muted" style="margin-top:0;">
+          「相性が良い/悪い」は性格の優劣ではなく、<b>同時稼働したときの補完・衝突の起きやすさ</b>の目安です。
+        </p>
+
+        <div class="grid2">
+          <div>
+            <h4 style="margin:0 0 6px;">相性が良い（補完しやすい）</h4>
+            <ul id="goodMatches"></ul>
+          </div>
+          <div>
+            <h4 style="margin:0 0 6px;">相性が悪い（衝突しやすい）</h4>
+            <ul id="badMatches"></ul>
+          </div>
+        </div>
+
+        <hr class="hr" />
+
+        <p>
+          鏡ペア（4軸すべて反対で補完が最大）：
+          <strong id="mirrorType"></strong>
+          <span id="mirrorName" class="muted"></span>
+        </p>
+        <p>
+          分業ペア（ノリは近く、領域だけ分けやすい）：
+          <strong id="swapPDType"></strong>
+          <span id="swapPDName" class="muted"></span>
+        </p>
+      </div>
+
+      <div class="actions">
+        <button id="restartBtn" class="btn">もう一度やる</button>
+        <button id="copyBtn" class="btn primary">結果をコピー</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <small>※この診断は傾向を可視化する用途です。</small>
+    </footer>
+  </main>
+
+  <script>
+    // axis: "EO" | "PD" | "QT" | "CG"
+    // sign: +1 → 同意で前者（E/P/Q/C）に寄る, -1 → 同意で後者（O/D/T/G）に寄る
+
+    // ====== 設問（店舗スタッフ向け：硬すぎない＆遊び心）======
+    const QUESTIONS = [
+      // EO（声かけ先行E / 待ち受け観察O）
+      { id: "q1",  axis: "EO", sign: +1, text: "入店した人を見ると、つい先に「今日はどんな用件ですか？」って声をかけたくなる" },
+      { id: "q2",  axis: "EO", sign: -1, text: "声をかける前に、表情・端末・書類・同伴者を見て「今は待った方がいいな」と判断しがちだ" },
+      { id: "q3",  axis: "EO", sign: +1, text: "混雑すると、回転を上げに行きたくなってテンションが上がる" },
+      { id: "q4",  axis: "EO", sign: -1, text: "混雑ほど、全体を観察して“詰まりポイント”を見つけてから動きたい" },
+      { id: "q5",  axis: "EO", sign: +1, text: "迷っている相手には、こちらから候補を2つくらいに絞って提示することが多い" },
+      { id: "q6",  axis: "EO", sign: -1, text: "相手が話し終わるまで、こちらから結論を急がないようにしている" },
+      { id: "q7",  axis: "EO", sign: +1, text: "初対面でも、雑談を少し挟んで空気を温められるほうだ" },
+      { id: "q8",  axis: "EO", sign: -1, text: "雑談より、必要情報を静かに集めて整理するほうが楽だ" },
+
+      // PD（プラン設計P / 端末・設定D）
+      { id: "q9",  axis: "PD", sign: +1, text: "料金表や割引条件を見ると「組める！」ってなる" },
+      { id: "q10", axis: "PD", sign: -1, text: "設定画面・アカウント・認証系を見ると「任せて」ってなる" },
+      { id: "q11", axis: "PD", sign: +1, text: "「何GB？通話は？支払いは？」みたいに要件を分解して最適化するのが好きだ" },
+      { id: "q12", axis: "PD", sign: -1, text: "「ログインできない」「認証が来ない」系の詰まりを解くと燃える" },
+      { id: "q13", axis: "PD", sign: +1, text: "説明は“プラン/料金”中心になりがちだ" },
+      { id: "q14", axis: "PD", sign: -1, text: "説明は“操作/設定/移行”中心になりがちだ" },
+      { id: "q15", axis: "PD", sign: +1, text: "他社比較の相談で、優先順位を決めてスッキリさせるのが得意だ" },
+      { id: "q16", axis: "PD", sign: -1, text: "写真/LINE/アプリ移行は、手順を頭の中で組んで走れる" },
+
+      // QT（スピードQ / 丁寧T）
+      { id: "q17", axis: "QT", sign: +1, text: "まず最短でゴールまで走って、必要なら途中で補足する派だ" },
+      { id: "q18", axis: "QT", sign: -1, text: "最初に注意点と流れを説明してから動く派だ" },
+      { id: "q19", axis: "QT", sign: +1, text: "「とりあえずやってみましょう」で進めることが多い" },
+      { id: "q20", axis: "QT", sign: -1, text: "「一回ここまで確認してから」で進めることが多い" },
+      { id: "q21", axis: "QT", sign: +1, text: "迷っているときは、選択肢を減らして決めやすくしたい" },
+      { id: "q22", axis: "QT", sign: -1, text: "迷っているときは、判断材料を整理して納得してもらいたい" },
+      { id: "q23", axis: "QT", sign: +1, text: "1件を短く回して数をさばけた日は気持ちいい" },
+      { id: "q24", axis: "QT", sign: -1, text: "1件を丁寧に仕上げて“後戻りゼロ”で終われた日は気持ちいい" },
+
+      // CG（クロージングC / 安心フォローG）
+      { id: "q25", axis: "CG", sign: +1, text: "最後は「じゃあこの内容でいきましょう」まで言い切れる" },
+      { id: "q26", axis: "CG", sign: -1, text: "最後は「困ったらこうしてね」まで整ってないと落ち着かない" },
+      { id: "q27", axis: "CG", sign: +1, text: "背中押しは役割だと思っている（押す時は押す）" },
+      { id: "q28", axis: "CG", sign: -1, text: "背中押しより、安心して決められる材料を揃えるほうが得意だ" },
+      { id: "q29", axis: "CG", sign: +1, text: "達成感は“申込完了”の瞬間に来る" },
+      { id: "q30", axis: "CG", sign: -1, text: "達成感は“相手の不安が消えた”瞬間に来る" },
+      { id: "q31", axis: "CG", sign: +1, text: "終わり際に次の手順を一言で言える（次に何をするかを握れる）" },
+      { id: "q32", axis: "CG", sign: -1, text: "終わり際に「困った時の逃げ道」を必ず渡す（連絡/再来店/確認手順など）" },
+    ];
+
+    // ====== タイプ定義（職業寄り：16タイプ）======
+    const TYPES = {
+      EPQC: {
+        name: "即決プラン営業（フロント）",
+        tagline: "要点でテンポ良く決め切る。",
+        longDescription: [
+          "あなたは、入口で会話を立ち上げ、短時間で要件を掴み、選択肢を絞って前に進めるのが得意です。特に「何を選べばいいかわからない」状態の相手に対して、判断軸を提示して“決められる形”に整えるのが強みになります。",
+          "現場では、混雑時の回転維持・新規/MNPの前さばき・申込の最終着地で価値が出ます。反面、設定・移行の例外に深く入りすぎると時間が溶けやすいので、難所は分業・引き継ぎ前提で設計すると安定します。",
+          "伸ばし方のコツは「短い説明＋確認の一言」を固定化することです。テンポを落とさずに不安を回収でき、後日の問い合わせや戻りを減らせます。"
+        ],
+        strengths: ["入口で要件を掴むのが速い", "選択肢を絞って前に進める", "申込までの導線が作れる"],
+        cautions: ["説明が速すぎて不安を残しやすい", "設定/移行の例外で詰まりやすい"],
+        roles: ["新規・MNPの前捌き", "混雑時の前進役", "申込の最後の一押し"],
+      },
+      EPQG: {
+        name: "スピード案内担当（フロント）",
+        tagline: "速いのに不安を残さない進行役。",
+        longDescription: [
+          "あなたは「回す力」と「安心を残す力」を同時に持ちやすいタイプです。短時間で要点を伝えつつ、相手が不安に感じやすい部分を先回りして拾えるため、満足度を落とさずに処理を前進させられます。",
+          "現場では、一次案内〜申込誘導、混雑時の交通整理、短時間で終えるべき案件の処理に適性があります。一方で、比較検討が長引く相談（情報量が多い・家族で揉める等）では疲れやすいので、深掘り担当に渡すタイミングを決めておくと強みが活きます。",
+          "“速さ”を売りにするほど、最後の確認が価値になります。『ここまでで不安点ありますか？』を一回入れるだけで、トラブル率が下がります。"
+        ],
+        strengths: ["テンポと安心のバランスが良い", "混雑でも場を崩さない", "短時間で満足度を作れる"],
+        cautions: ["深い比較・深掘りは疲れやすい", "長期検討客だとペースが合わないことがある"],
+        roles: ["店頭の回転維持", "一次案内〜申込誘導", "混雑時の整理役"],
+      },
+      EPTC: {
+        name: "納得設計コンサル（フロント）",
+        tagline: "腹落ちまで詰めて決断を支援。",
+        longDescription: [
+          "あなたは、相手の条件や不安を論点として分解し、比較検討を筋道立てて進めるのが得意です。『結局、何が決め手ですか？』を一緒に言語化し、決断に必要な根拠を作ることで、納得して選べる状態にできます。",
+          "現場では、条件が多い案件（家族・名義・支払い・割引条件が絡む等）や、比較検討が前提の相談で強みが出ます。反面、丁寧さゆえに時間が伸びやすいので、混雑時は“今日決める範囲”を最初に合意しておくと崩れません。",
+          "あなたの価値は「納得できる結論」にあります。急がせるより、“決められる形”を作ることが成果に直結します。"
+        ],
+        strengths: ["論点整理が上手い", "比較検討を筋道立てて進められる", "決断の根拠を作れる"],
+        cautions: ["丁寧すぎて時間が伸びやすい", "混雑時は抱え込み注意"],
+        roles: ["比較検討の強い相談", "条件が多い案件", "不安が強い客の決断支援"],
+      },
+      EPTG: {
+        name: "生活提案コンシェルジュ（フロント）",
+        tagline: "使い方前提で“合う形”を作る。",
+        longDescription: [
+          "あなたは、相手の生活背景（使い方・頻度・不安・過去の失敗）を丁寧に拾い、無理のない提案に落とし込むのが得意です。契約を“売る”というより、利用体験が成立する設計を重視する傾向があります。",
+          "現場では、初心者・不安が強い人・クレーム予防が重要な相談で価値が出ます。反面、決断を迫られる局面で押しが弱くなりやすいので、『今日は候補を2つに絞る』など、決断の粒度を小さくする工夫が効きます。",
+          "あなたの強みは、契約後の“困った”を減らせることです。結果として再来店リスクや不満発生率を下げられます。"
+        ],
+        strengths: ["背景ヒアリングが丁寧", "不安を拾って炎上を防ぐ", "継続利用の満足度を上げる"],
+        cautions: ["決断局面で押しが弱くなりやすい", "短時間勝負は苦手になりがち"],
+        roles: ["初めて・不安が強い相談", "持ち帰り前提の整理", "クレーム予防の提案設計"],
+      },
+      EDQC: {
+        name: "開通推進担当（フロント）",
+        tagline: "開通までの最短導線を引く。",
+        longDescription: [
+          "あなたは、手順を組み立てて“最短で開通させる”ことに強みが出やすいタイプです。詰まりポイント（必要書類・本人確認・端末設定の順番）を避けて、処理の流れを作れます。",
+          "現場では、混雑時の開通処理、eSIM/物理SIM切替、短時間で終えるべきセットアップ案件で特に頼られます。反面、相手の理解が追いつかないと不安が残りやすいので、要所で『ここまでOKですか？』を挟むと強くなります。",
+          "速度の価値が高い日ほど、あなたが前にいると全体が回ります。"
+        ],
+        strengths: ["手順の最適化が得意", "詰まりポイントを避けて進められる", "場のテンポを上げる"],
+        cautions: ["相手の理解が追いつかないとトラブル化しやすい", "説明の省略しすぎ注意"],
+        roles: ["開通の前進役", "混雑時の開通処理", "短時間でのセットアップ完了"],
+      },
+      EDQG: {
+        name: "初期設定サポート（フロント）",
+        tagline: "その場でつまずきを回収する。",
+        longDescription: [
+          "あなたは、手を動かしながら安心を作るのが得意です。『操作が不安』『設定が怖い』という心理的な壁を、実作業で乗り越えさせられます。",
+          "現場では、初期設定・アプリ導入・軽度の詰まり解消などで価値が出ます。反面、深掘り系のトラブルに入ると時間が読めないため、切り分け担当（ODTCなど）へ渡すラインを決めておくと安定します。",
+          "あなたの強みは“安心の可視化”です。終わり際に『家で困ったらここを見てください』の一言があると完成度が上がります。"
+        ],
+        strengths: ["操作で安心を作れる", "不安の芽を早期に潰せる", "手を動かしながら説明できる"],
+        cautions: ["深い原因究明は時間がかかりやすい", "手戻り多い案件を抱え込み注意"],
+        roles: ["初期設定・アプリ導入", "ライトなトラブル対応", "不安が強い人の導入支援"],
+      },
+      EDTC: {
+        name: "移行・設定コンサル（フロント）",
+        tagline: "移行の地雷を避けて完走させる。",
+        longDescription: [
+          "あなたは、移行・認証・設定の“例外”に強いタイプです。相手がつまずきやすい箇所を見抜き、最初に段取りを作って完走させられます。",
+          "現場では、データ移行、アカウント復旧、認証トラブルなど“沼りやすい案件”の主担当として価値が出ます。反面、時間が読みにくい案件を引きやすいので、混雑時は早めに時間見積もりを出し、途中で分割や予約へ切り替える判断が重要です。",
+          "あなたが作った段取りや注意点はナレッジ化すると再現性が高く、店舗全体の品質を上げられます。"
+        ],
+        strengths: ["データ移行の段取りが上手い", "例外ケースに強い", "再発防止まで説明できる"],
+        cautions: ["時間が読みにくい案件を引きやすい", "混雑時はハンドオフ設計が必要"],
+        roles: ["データ移行・認証が絡む案件", "沼り案件の主担当", "設定の標準化・改善提案"],
+      },
+      EDTG: {
+        name: "導入伴走サポート（フロント）",
+        tagline: "はじめての不安を消して定着させる。",
+        longDescription: [
+          "あなたは、初心者・不安が強い相手に対して、焦らせずに“できる状態”まで伴走するのが得意です。結果として、後日の困りごとや再来店リスクを減らしやすいタイプです。",
+          "現場では、操作説明の伴走、初めてのスマホ相談、定着支援で価値が出ます。反面、回転が必要な日は負荷が上がるので、『今日は最低限ここまで』を合意しつつ、続きは予約・次回案内に切り替えると強みが守れます。",
+          "あなたの丁寧さは武器です。時間設計だけ意識できると、さらに評価に繋がります。"
+        ],
+        strengths: ["ゆっくりでも確実にできる状態にする", "心理的安全性を作れる", "再来店リスクを減らす"],
+        cautions: ["回転が必要な日は負荷が高い", "決断フェーズの主導は苦手になりがち"],
+        roles: ["スマホ初心者対応", "操作説明の伴走", "継続利用の定着支援"],
+      },
+
+      OPQC: {
+        name: "即処理プラン担当（カウンター）",
+        tagline: "要件が見えたら速攻で着地。",
+        longDescription: [
+          "あなたは、要件がはっきりしている相談を素早く処理し、必要条件を落とさずに着地させるのが得意です。窓口業務の“処理力”で回転を作れます。",
+          "現場では、混雑時の窓口回転、申込に必要な条件確認、短時間で終えるべき案件に強いです。反面、相手の不安が言語化されていないケースでは「急かされた」と見えることがあるので、最後に不安確認の一言を入れると印象が安定します。"
+        ],
+        strengths: ["窓口処理が速い", "要点把握が的確", "時間を読んで進められる"],
+        cautions: ["不安の言語化が必要な客には不向きな時がある", "押しが強く見えることがある"],
+        roles: ["要件明確な相談の処理", "混雑時の窓口回転", "申込に必要な条件確認"],
+      },
+      OPQG: {
+        name: "カウンター案内担当",
+        tagline: "静かに整えて安心して帰す。",
+        longDescription: [
+          "あなたは、落ち着いた聞き取りと整理で、相手が安心できる形に整えるのが得意です。一次対応・案内の品質が安定しやすく、取りこぼしが少ないタイプです。",
+          "現場では、相談一次受付、不安の吸収、持ち帰り客の次回導線作りで価値が出ます。反面、スピードが強く求められる局面では疲れやすいので、テンポ役（Q寄り）と組むと強みが活きます。"
+        ],
+        strengths: ["落ち着いた案内で信頼を作る", "取りこぼしが少ない", "困った時の導線を作れる"],
+        cautions: ["スピード勝負の局面では弱くなりがち", "決断を急かす役は疲れる"],
+        roles: ["相談一次対応", "不安の吸収", "持ち帰り客の次回導線作り"],
+      },
+      OPTC: {
+        name: "相談プランナー（カウンター）",
+        tagline: "比較検討の交通整理役。",
+        longDescription: [
+          "あなたは、相手の条件を整理し、比較検討を“わかる形”に変換するのが得意です。論点を並べ替え、抜け漏れを減らして納得の結論へ導けます。",
+          "現場では、複雑相談、見積もり、要件確定で強みが出ます。反面、抱え込みすぎると時間が溶けやすいので、途中で“決める論点”を区切る進め方が向きます。"
+        ],
+        strengths: ["条件整理が上手い", "抜け漏れを防げる", "納得感のある結論にできる"],
+        cautions: ["一人で抱えると時間が溶けやすい", "処理作業に寄りすぎると疲れる"],
+        roles: ["複雑相談の交通整理", "比較検討の設計", "見積もり・要件確定"],
+      },
+      OPTG: {
+        name: "関係構築フォロー担当（カウンター）",
+        tagline: "持ち帰りでも次回につなげる。",
+        longDescription: [
+          "あなたは、相手の心理的負担を下げ、信頼を作って次回に繋げるのが得意です。『今日は決めない』となった場面でも、次の一歩を作って終えられます。",
+          "現場では、検討客のフォロー、初心者の相談窓口、不満の火種回収に強いです。反面、短期の成約最大化を求められる状況では評価されづらく感じることがあるため、必要な局面では“次に決めること”を明確にして成果を見える化すると良いです。"
+        ],
+        strengths: ["関係性づくりがうまい", "不安を残さず終われる", "再来店・次回成約につなげやすい"],
+        cautions: ["短期の成約最大化では評価されにくい日がある", "決断の一押しは意識が必要"],
+        roles: ["検討客のフォロー", "初心者の相談窓口", "不満の火種回収"],
+      },
+
+      ODQC: {
+        name: "手続き高速オペレーター",
+        tagline: "裏側タスクを爆速で回す。",
+        longDescription: [
+          "あなたは、申込処理や裏側タスクを高速に回し、全体の滞留を減らすのが得意です。ルーティンを最適化して、店舗全体のスループットを上げられます。",
+          "現場では、混雑時のバックアップ、処理の集中対応、手順の標準化で価値が出ます。反面、説明が薄いと誤解されやすいので、要点だけでも“口頭で一回まとめる”癖を付けると品質が上がります。"
+        ],
+        strengths: ["処理速度が強い", "全体の滞留を減らせる", "ルーティンを最適化できる"],
+        cautions: ["例外ケースは短時間で割り切りが必要", "説明不足に見られやすい"],
+        roles: ["申込処理の集中対応", "混雑時のバックアップ", "処理手順の標準化"],
+      },
+      ODQG: {
+        name: "受付・切り分けオペレーター",
+        tagline: "一次対応で詰まりを止める。",
+        longDescription: [
+          "あなたは、聞き取りと切り分けが速く、適切に担当へ流すことで現場の混乱を抑えられるタイプです。一次対応の品質が高いほど、店舗全体の生産性は上がります。",
+          "現場では、一次受付、用件分類、担当振り分け・整理で価値が出ます。反面、深掘りに入りすぎると自分の処理が止まるので、切り分けの線引きを明確にするとより強くなります。"
+        ],
+        strengths: ["聞き取りと切り分けが速い", "適切に引き継げる", "混乱を抑える"],
+        cautions: ["抱え込みすぎると処理が遅れる", "深掘りに入りすぎ注意"],
+        roles: ["一次受付", "用件の切り分け", "担当振り分け・整理"],
+      },
+      ODTC: {
+        name: "トラブルシュート担当",
+        tagline: "再現→切り分け→説明で解決へ。",
+        longDescription: [
+          "あなたは、原因を再現し、情報を整理し、切り分けて説明するのが得意です。いわゆる“沼案件”でも、論理で道を作って解決へ導けます。",
+          "現場では、不具合・認証・移行トラブル対応、ナレッジ整備で価値が出ます。反面、相手が不安・怒りの状態だと論理だけでは刺さらないことがあるため、最初に共感を一言入れると一気に進めやすくなります。"
+        ],
+        strengths: ["原因特定が強い", "説明が論理的", "再発防止ができる"],
+        cautions: ["時間がかかる案件を引きやすい", "感情ケアは意識しないと冷たく見えることがある"],
+        roles: ["不具合・認証・移行トラブル対応", "沼案件の解決", "ナレッジ整備"],
+      },
+      ODTG: {
+        name: "カスタマーケア担当",
+        tagline: "不満・不安の温度を下げて着地。",
+        longDescription: [
+          "あなたは、相手の不安・不満の温度を下げ、安心して帰れる形に整えるのが得意です。『説明は合っているのに納得していない』状態をほどき、炎上やクレームを予防する役割で強みが出ます。",
+          "現場では、フォロー説明、再来店リスク低減、クレーム予防・鎮静に適性があります。反面、スピードや即決を求められる局面では負荷が上がりやすいので、クロージング役（C寄り）や処理役（Q寄り）と組んで、あなたは“安心の回収”を担当する分業が最も強いです。",
+          "あなたの成果は数字に出にくいことがありますが、『問い合わせが減った』『再来店が減った』などの“静かな成果”を作れるのが価値です。"
+        ],
+        strengths: ["安心の作り方が上手い", "クレーム予防・鎮静が得意", "丁寧に終えられる"],
+        cautions: ["決断やスピードを求められると負荷が高い", "技術・処理は分業した方が良い場面がある"],
+        roles: ["不安・不満の吸収", "フォロー説明", "再来店リスク低減"],
+      },
+    };
+
+    // ====== UI参照 ======
+    const startView = document.getElementById("startView");
+    const quizView = document.getElementById("quizView");
+    const resultView = document.getElementById("resultView");
+
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const toTopBtn = document.getElementById("toTopBtn");
+
+    const questionsEl = document.getElementById("questions");
+    const progressEl = document.getElementById("progress");
+    const errorEl = document.getElementById("error");
+    const quizForm = document.getElementById("quizForm");
+
+    // ====== 画面遷移 ======
+    startBtn.addEventListener("click", () => {
+      startView.classList.add("hidden");
+      quizView.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    restartBtn.addEventListener("click", () => {
+      quizForm.reset();
+      document.querySelectorAll(".choice.selected").forEach(el => el.classList.remove("selected"));
+      resultView.classList.add("hidden");
+      quizView.classList.remove("hidden");
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    toTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const code = document.getElementById("typeCode").textContent;
+      const name = document.getElementById("typeName").textContent;
+      const text = `診断結果：${code}（${name}）\n${location.href}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        const prev = copyBtn.textContent;
+        copyBtn.textContent = "コピーしました";
+        setTimeout(()=> copyBtn.textContent = prev, 1200);
+      } catch {
+        alert("コピーに失敗しました。手動でコピーしてください。");
+      }
+    });
+
+    // ====== 質問描画 ======
+    function escapeHtml(str){
+      return str.replace(/[&<>"']/g, (m)=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        "\"":"&quot;",
+        "'":"&#39;"
+      })[m]);
+    }
+
+    function labelFor(v){
+      return ({
+        1:"全然ちがう",
+        2:"ちがうかも",
+        3:"どっちでも",
+        4:"わかる",
+        5:"めちゃわかる"
+      })[v] || "";
+    }
+
+    function renderQuestions() {
+      questionsEl.innerHTML = "";
+      QUESTIONS.forEach((q, idx) => {
+        const qDiv = document.createElement("div");
+        qDiv.className = "q";
+        qDiv.innerHTML = `
+          <p class="qTitle">${idx + 1}. ${escapeHtml(q.text)}</p>
+          <div class="scale" role="radiogroup" aria-label="設問${idx + 1}">
+            ${[1,2,3,4,5].map(v => `
+              <label class="choice">
+                <input type="radio" name="${q.id}" value="${v}" />
+                <strong>${v}</strong>
+                <span>${labelFor(v)}</span>
+              </label>
+            `).join("")}
+          </div>
+        `;
+        questionsEl.appendChild(qDiv);
+      });
+      updateProgress();
+    }
+    renderQuestions();
+
+    // 選択状態の見た目制御
+    quizForm.addEventListener("change", (e) => {
+      const t = e.target;
+      if (!(t instanceof HTMLInputElement)) return;
+      if (t.type !== "radio") return;
+
+      const name = t.name;
+      document.querySelectorAll(`input[name="${CSS.escape(name)}"]`).forEach(inp => {
+        const lbl = inp.closest(".choice");
+        if (lbl) lbl.classList.remove("selected");
+      });
+      const lbl = t.closest(".choice");
+      if (lbl) lbl.classList.add("selected");
+
+      updateProgress();
+    });
+
+    function getAnswer(qid){
+      const checked = quizForm.querySelector(`input[name="${CSS.escape(qid)}"]:checked`);
+      return checked ? Number(checked.value) : null;
+    }
+
+    function updateProgress(){
+      let answered = 0;
+      for (const q of QUESTIONS) if (getAnswer(q.id) != null) answered++;
+      progressEl.textContent = `${answered} / ${QUESTIONS.length} 回答`;
+    }
+
+    // ====== 採点 ======
+    function score(){
+      const toCentered = (v) => (v - 3); // 1..5 → -2..+2（3を0）
+
+      const scores = { EO:0, PD:0, QT:0, CG:0 };
+
+      for (const q of QUESTIONS) {
+        const ans = getAnswer(q.id);
+        if (ans == null) return null;
+        const v = toCentered(ans);
+        scores[q.axis] += q.sign * v;
+      }
+
+      const EorO = scores.EO >= 0 ? "E" : "O";
+      const PorD = scores.PD >= 0 ? "P" : "D";
+      const QorT = scores.QT >= 0 ? "Q" : "T";
+      const CorG = scores.CG >= 0 ? "C" : "G";
+
+      const code = `${EorO}${PorD}${QorT}${CorG}`;
+      return { code, scores };
+    }
+
+    quizForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      errorEl.classList.add("hidden");
+
+      const result = score();
+      if (!result) {
+        errorEl.classList.remove("hidden");
+        return;
+      }
+      showResult(result);
+    });
+
+    // ====== 相性ロジック ======
+    function flipType(code){
+      const map = { E:"O", O:"E", P:"D", D:"P", Q:"T", T:"Q", C:"G", G:"C" };
+      return code.split("").map(ch => map[ch] ?? ch).join("");
+    }
+
+    function swapPD(code){
+      const map = { P:"D", D:"P" };
+      const chars = code.split("");
+      chars[1] = map[chars[1]] ?? chars[1];
+      return chars.join("");
+    }
+
+    function axisLetters(code){
+      return { EO: code[0], PD: code[1], QT: code[2], CG: code[3] };
+    }
+
+    function compatScore(a, b){
+      const A = axisLetters(a);
+      const B = axisLetters(b);
+
+      const same = (x) => A[x] === B[x];
+      const diff = (x) => A[x] !== B[x];
+
+      let s = 0;
+
+      // PDは分業に直結 → 反対が強い加点
+      s += diff("PD") ? 3.0 : 1.0;
+
+      // QTはテンポ → 同じだと揉めにくい
+      s += same("QT") ? 2.0 : 0.0;
+
+      // CGは締め方 → 反対だと補完
+      s += diff("CG") ? 1.5 : 0.5;
+
+      // EOは同じだと会話のノリが噛みやすい（過度に重視しない）
+      s += same("EO") ? 1.2 : 1.0;
+
+      // 衝突しやすい典型：立ち位置と領域が同じで、速度と締めが真逆
+      if (same("EO") && same("PD") && diff("QT") && diff("CG")) s -= 3.0;
+
+      return s;
+    }
+
+    function rankMatches(code){
+      const all = Object.keys(TYPES).filter(c => c !== code);
+      const scored = all.map(c => ({ code: c, score: compatScore(code, c) }));
+      scored.sort((a,b)=> b.score - a.score);
+      const good = scored.slice(0, 3).map(x=>x.code);
+      const bad  = scored.slice(-3).reverse().map(x=>x.code);
+      return { good, bad };
+    }
+
+    // ====== 長文説明（タイプ固有があればそれを優先） ======
+    function buildAxisDescriptionHTML(code, scores){
+      const A = axisLetters(code);
+
+      const eo = (A.EO === "E")
+        ? "あなたは<b>声かけ先行（E）</b>で、入口で流れを作るのが得意です。初動の方向づけ、混雑時の交通整理、次アクション提示で価値が出やすいです。"
+        : "あなたは<b>待ち受け観察（O）</b>で、状況把握と切り分けが得意です。相手の情報を揃えてから入ることでミスや手戻りを減らしやすいです。";
+
+      const pd = (A.PD === "P")
+        ? "強みの中心は<b>プラン設計（P）</b>です。料金・条件・比較検討を整理して、選びやすい形に落とし込みやすいです。"
+        : "強みの中心は<b>端末/設定（D）</b>です。開通、設定、移行、認証など“動く状態を作る”実務で力が出やすいです。";
+
+      const qt = (A.QT === "Q")
+        ? "進め方は<b>スピード（Q）</b>寄りです。短い説明で前に進め、必要箇所だけ厚くするのが得意です。"
+        : "進め方は<b>丁寧（T）</b>寄りです。不安や例外を先回りし、抜け漏れと手戻りを減らすのが得意です。";
+
+      const cg = (A.CG === "C")
+        ? "締め方は<b>クロージング（C）</b>寄りです。“今日どこまで進めるか”を明確にして着地させやすいです。"
+        : "締め方は<b>安心フォロー（G）</b>寄りです。“困らない状態”と逃げ道を作って終えるのが得意です。";
+
+      const scoreLine = `<p class="mutedInline">参考：軸スコア EO=${scores.EO}, PD=${scores.PD}, QT=${scores.QT}, CG=${scores.CG}（各軸：-16〜+16）</p>`;
+
+      return `
+        <p>${eo}</p>
+        <p>${pd}</p>
+        <p>${qt}</p>
+        <p>${cg}</p>
+        ${scoreLine}
+      `;
+    }
+
+    function buildDescriptionHTML(code, scores){
+      const meta = TYPES[code];
+      if (meta && Array.isArray(meta.longDescription) && meta.longDescription.length) {
+        const ps = meta.longDescription.map(t => `<p>${t}</p>`).join("");
+        const scoreLine = `<p class="mutedInline">参考：軸スコア EO=${scores.EO}, PD=${scores.PD}, QT=${scores.QT}, CG=${scores.CG}（各軸：-16〜+16）</p>`;
+        return ps + scoreLine;
+      }
+      return buildAxisDescriptionHTML(code, scores);
+    }
+
+    // ====== ゲージ表示 ======
+    function renderGauges(scores){
+      const el = document.getElementById("gauges");
+      el.innerHTML = "";
+
+      const MAX = 16; // 8問×最大2点
+      const items = [
+        { axis: "EO", left: "E", right: "O", label: "声かけ先行(E) ↔ 待ち受け観察(O)" },
+        { axis: "PD", left: "P", right: "D", label: "プラン設計(P) ↔ 端末/設定(D)" },
+        { axis: "QT", left: "Q", right: "T", label: "スピード(Q) ↔ 丁寧(T)" },
+        { axis: "CG", left: "C", right: "G", label: "クロージング(C) ↔ 安心フォロー(G)" },
+      ];
+
+      for (const it of items) {
+        const raw = scores[it.axis];
+        const pct = Math.max(0, Math.min(100, ((raw + MAX) / (2 * MAX)) * 100)); // -16→0, 0→50, +16→100
+        const lean = raw === 0 ? "ど真ん中" : (raw > 0 ? `${it.left}寄り` : `${it.right}寄り`);
+
+        const row = document.createElement("div");
+        row.className = "gauge";
+        row.innerHTML = `
+          <div>
+            <div class="gLabel">${it.label}</div>
+            <div class="ends"><span>${it.left}</span><span>${it.right}</span></div>
+          </div>
+          <div>
+            <div class="track">
+              <div class="mid"></div>
+              <div class="dot" style="left:${pct}%;"></div>
+            </div>
+          </div>
+          <div class="gValue">${lean}<br/>(${raw})</div>
+        `;
+        el.appendChild(row);
+      }
+    }
+
+    // ====== 結果表示 ======
+    function fillList(id, items){
+      const ul = document.getElementById(id);
+      ul.innerHTML = "";
+      (items || []).forEach(t => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        ul.appendChild(li);
+      });
+    }
+
+    function fillMatchList(id, codes){
+      const ul = document.getElementById(id);
+      ul.innerHTML = "";
+      codes.forEach(c => {
+        const li = document.createElement("li");
+        const meta = TYPES[c];
+        li.textContent = meta ? `${c}（${meta.name}）` : c;
+        ul.appendChild(li);
+      });
+    }
+
+    function showResult({ code, scores }){
+      const meta = TYPES[code] || {
+        name: "未定義タイプ",
+        tagline: "タイプ定義が見つかりませんでした。",
+        strengths: [],
+        cautions: [],
+        roles: [],
+      };
+
+      const ranked = rankMatches(code);
+      const mirror = flipType(code);
+      const swap = swapPD(code);
+      const mirrorMeta = TYPES[mirror];
+      const swapMeta = TYPES[swap];
+
+      document.getElementById("typeCode").textContent = code;
+      document.getElementById("typeName").textContent = meta.name;
+      document.getElementById("tagline").textContent = meta.tagline;
+
+      renderGauges(scores);
+      document.getElementById("description").innerHTML = buildDescriptionHTML(code, scores);
+
+      fillList("strengths", meta.strengths);
+      fillList("cautions", meta.cautions);
+      fillList("roles", meta.roles);
+
+      fillMatchList("goodMatches", ranked.good);
+      fillMatchList("badMatches", ranked.bad);
+
+      document.getElementById("mirrorType").textContent = mirror;
+      document.getElementById("mirrorName").textContent = mirrorMeta ? `（${mirrorMeta.name}）` : "";
+
+      document.getElementById("swapPDType").textContent = swap;
+      document.getElementById("swapPDName").textContent = swapMeta ? `（${swapMeta.name}）` : "";
+
+      quizView.classList.add("hidden");
+      resultView.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  </script>
+</body>
+</html>
